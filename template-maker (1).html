@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TemplateCraft — Template Maker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ─── RESET & VARIABLES ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0c0e12;
+  --surface:   #151821;
+  --surface2:  #1e2232;
+  --border:    #2a2f3e;
+  --text:      #e2e4ea;
+  --text-dim:  #6e7487;
+  --accent:    #f0a060;
+  --accent2:   #60c4f0;
+  --accent3:   #a060f0;
+  --green:     #60eaaa;
+  --red:       #f06060;
+  --radius:    10px;
+  --radius-sm: 6px;
+  --transition: .28s cubic-bezier(.4,0,.2,1);
+}
+
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── HEADER ─── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.1rem 2rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo {
+  display: flex; align-items: center; gap: .6rem;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--accent), var(--accent3));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-icon svg { width: 18px; height: 18px; }
+.logo-text {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.3rem; letter-spacing: -.5px;
+}
+.logo-text span { color: var(--accent); }
+
+.header-actions { display: flex; gap: .6rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .45rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit; font-size: .82rem; font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+.btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #e8904a);
+  border-color: transparent; color: #0c0e12; font-weight: 600;
+}
+.btn-primary:hover { filter: brightness(1.1); background: linear-gradient(135deg, #f5b080, var(--accent)); color: #0c0e12; }
+.btn svg { width: 14px; height: 14px; }
+
+/* ─── LAYOUT ─── */
+.app { display: flex; height: calc(100vh - 57px); }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 260px; min-width: 260px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  display: flex; flex-direction: column;
+}
+.sidebar-section { padding: 1rem 1rem .6rem; }
+.sidebar-label {
+  font-size: .68rem; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--text-dim); font-weight: 600; margin-bottom: .5rem;
+}
+.template-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.template-thumb {
+  aspect-ratio: 4/3;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: var(--transition);
+  background: var(--bg);
+}
+.template-thumb:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(240,160,96,.15); }
+.template-thumb.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.template-thumb .thumb-inner {
+  width: 100%; height: 100%; padding: 6px; display: flex; flex-direction: column; gap: 3px;
+}
+.thumb-line { height: 4px; border-radius: 2px; background: var(--surface2); }
+.thumb-line.accent { background: var(--accent); width: 60%; }
+.thumb-label {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: rgba(12,14,18,.75); backdrop-filter: blur(4px);
+  font-size: .62rem; text-align: center; padding: 3px 0;
+  color: var(--text-dim); font-weight: 500;
+  opacity: 0; transition: var(--transition);
+}
+.template-thumb:hover .thumb-label { opacity: 1; }
+
+/* ─── CONTROLS ─── */
+.ctrl-group { margin-bottom: .8rem; }
+.ctrl-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: .35rem; }
+.ctrl-label { font-size: .76rem; color: var(--text-dim); font-weight: 500; }
+.ctrl-value { font-size: .72rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+
+input[type="range"] {
+  -webkit-appearance: none; width: 100%; height: 4px;
+  background: var(--surface2); border-radius: 2px; outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px;
+  background: var(--accent); border-radius: 50%; cursor: pointer;
+  box-shadow: 0 0 8px rgba(240,160,96,.4);
+  transition: transform var(--transition);
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+.color-row { display: flex; gap: .4rem; flex-wrap: wrap; }
+.color-swatch {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--border); cursor: pointer;
+  transition: var(--transition); position: relative;
+}
+.color-swatch:hover { transform: scale(1.15); border-color: var(--text-dim); }
+.color-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px currentColor; }
+
+.font-select, .align-select {
+  width: 100%; padding: .38rem .5rem;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: inherit; font-size: .78rem; cursor: pointer;
+  outline: none; transition: var(--transition);
+}
+.font-select:hover, .align-select:hover { border-color: var(--accent); }
+
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: .2rem 0; }
+.toggle-label { font-size: .76rem; color: var(--text-dim); }
+.toggle {
+  width: 38px; height: 21px; background: var(--surface2);
+  border-radius: 11px; position: relative; cursor: pointer;
+  transition: var(--transition); border: 1px solid var(--border);
+}
+.toggle.on { background: var(--accent); border-color: var(--accent); }
+.toggle::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 15px; height: 15px; background: #fff;
+  border-radius: 50%; transition: var(--transition);
+}
+.toggle.on::after { left: 19px; }
+
+/* ─── MAIN: PREVIEW ─── */
+.main {
+  flex: 1; display: flex; flex-direction: column;
+  overflow: hidden; background: var(--bg);
+}
+.preview-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .6rem 1.2rem;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.preview-bar-left { display: flex; align-items: center; gap: .5rem; }
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.dot.red { background: var(--red); }
+.dot.yellow { background: #f0c860; }
+.dot.green { background: var(--green); }
+
+.preview-tabs { display: flex; gap: .3rem; }
+.preview-tab {
+  padding: .3rem .7rem; border-radius: var(--radius-sm);
+  font-size: .75rem; font-weight: 500; cursor: pointer;
+  background: transparent; border: none; color: var(--text-dim);
+  transition: var(--transition);
+}
+.preview-tab:hover { color: var(--text); background: var(--surface2); }
+.preview-tab.active { background: var(--surface2); color: var(--accent); }
+
+.preview-wrap {
+  flex: 1; overflow: auto;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 2rem;
+  background:
+    radial-gradient(circle at 20% 80%, rgba(96,196,240,.06) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(160,96,240,.06) 0%, transparent 50%),
+    var(--bg);
+}
+.preview-frame {
+  width: 100%; max-width: 680px;
+  background: #fff; border-radius: 10px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.4);
+  overflow: hidden; transition: var(--transition);
+  min-height: 500px;
+}
+
+/* ─── TEMPLATE INTERNALS ─── */
+.tpl-hero {
+  padding: 2.5rem 2rem 2rem;
+  text-align: left;
+  position: relative; overflow: hidden;
+}
+.tpl-hero-bg {
+  position: absolute; inset: 0; z-index: 0;
+  transition: var(--transition);
+}
+.tpl-hero-content { position: relative; z-index: 1; }
+.tpl-badge {
+  display: inline-block; padding: .22rem .6rem;
+  border-radius: 20px; font-size: .65rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .8px;
+  margin-bottom: .7rem;
+  background: rgba(255,255,255,.18);
+  color: #fff;
+}
+.tpl-title {
+  font-family: 'DM Serif Display', serif;
+  color: #fff; line-height: 1.15;
+  margin-bottom: .5rem;
+  transition: var(--transition);
+}
+.tpl-subtitle {
+  color: rgba(255,255,255,.75);
+  font-size: .82rem; font-weight: 300;
+  max-width: 420px;
+}
+.tpl-body { padding: 1.8rem 2rem; }
+.tpl-section-title {
+  font-family: 'DM Serif Display', serif;
+  color: #1a1a2e; margin-bottom: .7rem;
+  font-size: 1.1rem;
+  transition: var(--transition);
+}
+.tpl-divider {
+  height: 2px; border-radius: 1px;
+  margin: 1.4rem 0;
+  transition: var(--transition);
+}
+.tpl-card-row { display: flex; gap: .7rem; margin-bottom: 1rem; }
+.tpl-card {
+  flex: 1; padding: 1rem;
+  border-radius: 8px; background: #f4f5f7;
+  border: 1px solid #e8e9ec;
+  transition: var(--transition);
+}
+.tpl-card-icon {
+  width: 30px; height: 30px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: .5rem;
+  transition: var(--transition);
+}
+.tpl-card-icon svg { width: 15px; height: 15px; color: #fff; }
+.tpl-card-title { font-size: .72rem; font-weight: 600; color: #1a1a2e; margin-bottom: .2rem; }
+.tpl-card-text { font-size: .62rem; color: #7a7d8a; line-height: 1.4; }
+.tpl-list { list-style: none; }
+.tpl-list li {
+  display: flex; align-items: flex-start; gap: .5rem;
+  padding: .5rem 0; border-bottom: 1px solid #eee;
+  font-size: .78rem; color: #444;
+}
+.tpl-list li:last-child { border-bottom: none; }
+.tpl-list-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px;
+  transition: var(--transition);
+}
+.tpl-cta {
+  text-align: center; padding: 1.6rem 2rem 2rem;
+}
+.tpl-cta-btn {
+  display: inline-block; padding: .55rem 1.5rem;
+  border-radius: 6px; color: #fff; font-size: .78rem; font-weight: 600;
+  text-decoration: none; border: none; cursor: default;
+  transition: var(--transition);
+}
+.tpl-footer {
+  text-align: center; padding: .8rem 2rem;
+  background: #f7f7f8; border-top: 1px solid #eee;
+  font-size: .62rem; color: #999;
+}
+
+/* ─── SAVED TEMPLATES PANEL ─── */
+.saved-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .7rem 1rem; border-top: 1px solid var(--border);
+  margin-top: auto;
+}
+.saved-count { font-size: .7rem; color: var(--text-dim); }
+.saved-list { display: flex; gap: .4rem; padding: .5rem 1rem; overflow-x: auto; }
+.saved-item {
+  flex-shrink: 0; width: 52px; height: 66px;
+  border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+  background: var(--bg); cursor: pointer; position: relative;
+  transition: var(--transition); overflow: hidden;
+}
+.saved-item:hover { border-color: var(--accent2); }
+.saved-item .si-preview { width: 100%; height: 100%; opacity: .7; }
+.saved-item .si-del {
+  position: absolute; top: 2px; right: 2px;
+  width: 14px; height: 14px; background: var(--red); border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+  font-size: 9px; color: #fff; cursor: pointer; line-height: 1;
+}
+.saved-item:hover .si-del { display: flex; }
+
+/* ─── CODE VIEW ─── */
+.code-view {
+  flex: 1; overflow: auto; padding: 1.5rem;
+  background: var(--bg); display: none;
+}
+.code-block {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.2rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .72rem; line-height: 1.7; color: #a8b2c1;
+  white-space: pre-wrap; word-break: break-all; overflow-x: auto;
+}
+.code-block .kw { color: var(--accent3); }
+.code-block .str { color: var(--green); }
+.code-block .tag { color: var(--accent2); }
+.code-block .attr { color: var(--accent); }
+.code-block .comment { color: var(--text-dim); font-style: italic; }
+
+/* ─── CUSTOM COLOR PICKER ROW ─── */
+.color-picker-wrap {
+  display: flex; align-items: center; gap: .5rem; margin-top: .45rem;
+}
+.color-picker-wrap label {
+  font-size: .7rem; color: var(--text-dim); white-space: nowrap;
+}
+input[type="color"] {
+  width: 28px; height: 28px; border: 2px solid var(--border);
+  border-radius: 50%; background: none; cursor: pointer;
+  padding: 1px; border-radius: 6px;
+  transition: var(--transition);
+}
+input[type="color"]:hover { border-color: var(--accent); }
+
+/* ─── EDITABLE TEXT FIELDS ─── */
+.text-edit-group { margin-bottom: .55rem; }
+.text-edit-group label { font-size: .7rem; color: var(--text-dim); display: block; margin-bottom: .2rem; }
+.text-edit-group input,
+.text-edit-group textarea {
+  width: 100%; padding: .3rem .45rem;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: inherit; font-size: .74rem; outline: none;
+  transition: var(--transition); resize: none;
+}
+.text-edit-group input:focus,
+.text-edit-group textarea:focus { border-color: var(--accent); }
+.text-edit-group textarea { height: 44px; line-height: 1.4; }
+
+/* ─── BORDER RADIUS CONTROL ─── */
+/* (reuses .ctrl-group already) */
+
+/* ─── RESET ROW ─── */
+.reset-row {
+  padding: .7rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.btn-reset {
+  width: 100%; padding: .38rem .7rem;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text-dim);
+  font-family: inherit; font-size: .76rem; cursor: pointer;
+  transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: .35rem;
+}
+.btn-reset:hover { border-color: var(--red); color: var(--red); background: rgba(240,96,96,.06); }
+.btn-reset svg { width: 13px; height: 13px; }
+
+/* ─── HELP BUTTON & MODAL ─── */
+.btn-help {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text-dim); font-size: .95rem; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: var(--transition); line-height: 1;
+}
+.btn-help:hover { border-color: var(--accent2); color: var(--accent2); background: var(--surface2); }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.55);
+  z-index: 300; display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(3px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; width: 90%; max-width: 520px; max-height: 80vh;
+  overflow-y: auto; padding: 1.8rem;
+  animation: fadeUp .25s ease;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem;
+}
+.modal-title {
+  font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--text);
+}
+.modal-close {
+  width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-dim); font-size: 1.1rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: var(--transition);
+}
+.modal-close:hover { background: var(--surface2); color: var(--text); }
+
+.guide-section { margin-bottom: 1.1rem; }
+.guide-section-title {
+  font-size: .7rem; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--accent); font-weight: 600; margin-bottom: .4rem;
+}
+.guide-item {
+  display: flex; gap: .55rem; align-items: flex-start;
+  padding: .38rem 0; border-bottom: 1px solid var(--border);
+}
+.guide-item:last-child { border-bottom: none; }
+.guide-icon {
+  width: 26px; height: 26px; min-width: 26px; border-radius: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .75rem;
+}
+.guide-text { font-size: .73rem; color: var(--text-dim); line-height: 1.45; }
+.guide-text strong { color: var(--text); font-weight: 500; }
+
+.kbd {
+  display: inline-block; padding: .1rem .32rem;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 4px; font-family: 'JetBrains Mono', monospace;
+  font-size: .64rem; color: var(--accent2); margin: 0 .15rem;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.preview-frame { animation: fadeUp .4s ease; }
+
+/* ─── NOTIFICATION ─── */
+.notif {
+  position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--surface); border: 1px solid var(--green);
+  color: var(--green); padding: .5rem 1.2rem; border-radius: var(--radius-sm);
+  font-size: .75rem; font-weight: 500; z-index: 200;
+  transition: transform .3s cubic-bezier(.4,0,.2,1), opacity .3s;
+  opacity: 0; pointer-events: none;
+}
+.notif.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <path d="M3 9h18"/><path d="M9 21V9"/>
+      </svg>
+    </div>
+    <div class="logo-text">Template<span>Craft</span></div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-help" onclick="toggleHelp()" title="How to use">?</button>
+    <button class="btn" onclick="downloadHTML()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export HTML
+    </button>
+    <button class="btn btn-primary" onclick="saveTemplate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 15 3 15 7"/></svg>
+      Save Template
+    </button>
+  </div>
+</header>
+
+<!-- APP BODY -->
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+
+  <!-- Template Presets -->
+  <div class="sidebar-section">
+    <div class="sidebar-label">Presets</div>
+    <div class="template-grid" id="presetGrid"></div>
+  </div>
+
+  <!-- Colors -->
+  <div class="sidebar-section">
+    <div class="sidebar-label">Accent Color</div>
+    <div class="color-row" id="colorRow"></div>
+    <div class="color-picker-wrap">
+      <label>Custom</label>
+      <input type="color" id="customColorPicker" value="#f0a060" oninput="applyCustomColor(this.value)" />
+    </div>
+
+  <!-- Typography -->
+  <div class="sidebar-section">
+    <div class="sidebar-label">Typography</div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span class="ctrl-label">Title Size</span><span class="ctrl-value" id="titleSizeVal">2rem</span></div>
+      <input type="range" id="titleSize" min="1.4" max="3.2" step="0.1" value="2" oninput="applyControls()" />
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span class="ctrl-label">Body Size</span><span class="ctrl-value" id="bodySizeVal">.78rem</span></div>
+      <input type="range" id="bodySize" min="0.6" max="1.1" step="0.05" value="0.78" oninput="applyControls()" />
+    </div>
+    <div class="ctrl-group">
+      <div class="sidebar-label" style="margin-top:.3rem">Text Align</div>
+      <select class="align-select" id="textAlign" onchange="applyControls()">
+        <option value="left">Left</option>
+        <option value="center">Center</option>
+        <option value="right">Right</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Spacing -->
+  <div class="sidebar-section">
+    <div class="sidebar-label">Spacing</div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span class="ctrl-label">Hero Padding</span><span class="ctrl-value" id="heroPadVal">2.5rem</span></div>
+      <input type="range" id="heroPad" min="1" max="4" step="0.2" value="2.5" oninput="applyControls()" />
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span class="ctrl-label">Section Gap</span><span class="ctrl-value" id="sectionGapVal">1.4rem</span></div>
+      <input type="range" id="sectionGap" min="0.6" max="3" step="0.2" value="1.4" oninput="applyControls()" />
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span class="ctrl-label">Border Radius</span><span class="ctrl-value" id="borderRadVal">8px</span></div>
+      <input type="range" id="borderRad" min="0" max="24" step="1" value="8" oninput="applyControls()" />
+    </div>
+
+  <!-- Toggles -->
+  <div class="sidebar-section">
+    <div class="sidebar-label">Visibility</div>
+    <div class="toggle-row"><span class="toggle-label">Show Badge</span><div class="toggle on" id="togBadge" onclick="this.classList.toggle('on');applyControls()"></div></div>
+    <div class="toggle-row"><span class="toggle-label">Show Cards</span><div class="toggle on" id="togCards" onclick="this.classList.toggle('on');applyControls()"></div></div>
+    <div class="toggle-row"><span class="toggle-label">Show List</span><div class="toggle on" id="togList" onclick="this.classList.toggle('on');applyControls()"></div></div>
+    <div class="toggle-row"><span class="toggle-label">Show CTA</span><div class="toggle on" id="togCta" onclick="this.classList.toggle('on');applyControls()"></div></div>
+    <div class="toggle-row"><span class="toggle-label">Show Footer</span><div class="toggle on" id="togFooter" onclick="this.classList.toggle('on');applyControls()"></div></div>
+  </div>
+
+  <!-- Editable Content -->
+  <div class="sidebar-section">
+    <div class="sidebar-label">Content</div>
+    <div class="text-edit-group"><label>Badge Text</label><input type="text" id="editBadge" value="New Template" oninput="applyControls()" /></div>
+    <div class="text-edit-group"><label>Hero Title</label><input type="text" id="editTitle" value="Craft Your Vision" oninput="applyControls()" /></div>
+    <div class="text-edit-group"><label>Hero Subtitle</label><textarea id="editSubtitle" oninput="applyControls()">Build stunning layouts with pixel-perfect control and live previews.</textarea></div>
+    <div class="text-edit-group"><label>CTA Heading</label><input type="text" id="editCtaTitle" value="Ready to start?" oninput="applyControls()" /></div>
+    <div class="text-edit-group"><label>CTA Button</label><input type="text" id="editCtaBtn" value="Get Started →" oninput="applyControls()" /></div>
+    <div class="text-edit-group"><label>Footer Text</label><input type="text" id="editFooter" value="© 2026 TemplateCraft. All rights reserved." oninput="applyControls()" /></div>
+  </div>
+
+  <!-- Reset -->
+  <div class="reset-row">
+    <button class="btn-reset" onclick="resetAll()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      Reset to Defaults
+    </button>
+  </div>
+
+  <!-- Saved Section -->
+  <div style="margin-top:auto; border-top:1px solid var(--border);">
+    <div class="saved-bar">
+      <span class="sidebar-label" style="margin:0">Saved</span>
+      <span class="saved-count" id="savedCount">0 saved</span>
+    </div>
+    <div class="saved-list" id="savedList"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="preview-bar">
+    <div class="preview-bar-left">
+      <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+    </div>
+    <div class="preview-tabs">
+      <button class="preview-tab active" onclick="switchTab('preview',this)">Preview</button>
+      <button class="preview-tab" onclick="switchTab('code',this)">Code</button>
+    </div>
+    <div style="width:70px"></div>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview-wrap" id="previewWrap">
+    <div class="preview-frame" id="previewFrame"></div>
+  </div>
+
+  <!-- Code View -->
+  <div class="code-view" id="codeView">
+    <div class="code-block" id="codeBlock"></div>
+  </div>
+</main>
+</div>
+
+<!-- Notification -->
+<div class="notif" id="notif"></div>
+
+<!-- Help Modal -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">How to Use TemplateCraft</div>
+      <button class="modal-close" onclick="toggleHelp()">×</button>
+    </div>
+
+    <div class="guide-section">
+      <div class="guide-section-title">🎨 Customization</div>
+      <div class="guide-item">
+        <div class="guide-icon">🎯</div>
+        <div class="guide-text"><strong>Presets</strong> — Pick a base layout from the 6 preset cards at the top of the sidebar. Each one sets a unique hero gradient.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">🌈</div>
+        <div class="guide-text"><strong>Accent Color</strong> — Click any of the 8 color swatches to instantly recolor cards, dividers, dots, and buttons. Use the <strong>Custom</strong> color picker for any hex value.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📝</div>
+        <div class="guide-text"><strong>Typography</strong> — Drag the <strong>Title Size</strong> and <strong>Body Size</strong> sliders. Switch text alignment with the dropdown.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📐</div>
+        <div class="guide-text"><strong>Spacing & Radius</strong> — Control hero padding, section gap, and border radius with the sliders in the Spacing panel.</div>
+      </div>
+    </div>
+
+    <div class="guide-section">
+      <div class="guide-section-title">✏️ Content Editing</div>
+      <div class="guide-item">
+        <div class="guide-icon">🖊️</div>
+        <div class="guide-text">Scroll down to the <strong>Content</strong> section. Edit the badge, hero title, subtitle, CTA heading, CTA button, and footer text directly. Changes apply live.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">👁️</div>
+        <div class="guide-text">Use the <strong>Visibility toggles</strong> to show or hide individual sections — Badge, Cards, List, CTA, and Footer — independently.</div>
+      </div>
+    </div>
+
+    <div class="guide-section">
+      <div class="guide-section-title">💾 Save & Export</div>
+      <div class="guide-item">
+        <div class="guide-icon">💾</div>
+        <div class="guide-text"><strong>Save Template</strong> stores a snapshot with a mini-thumbnail in the <strong>Saved</strong> tray at the bottom of the sidebar. Click any thumbnail to restore it. Hover and click <strong>×</strong> to delete.</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📥</div>
+        <div class="guide-text"><strong>Export HTML</strong> downloads a fully self-contained <code style="color:var(--accent2);font-size:.7rem">.html</code> file with all styles baked in — ready to open anywhere.</div>
+      </div>
+    </div>
+
+    <div class="guide-section">
+      <div class="guide-section-title">⌨️ Keyboard Shortcuts</div>
+      <div class="guide-item">
+        <div class="guide-icon">⌨️</div>
+        <div class="guide-text"><span class="kbd">Ctrl</span><span class="kbd">S</span> — Save current template &nbsp; <span class="kbd">Ctrl</span><span class="kbd">E</span> — Export HTML &nbsp; <span class="kbd">Ctrl</span><span class="kbd">?</span> — Toggle this guide</div>
+      </div>
+    </div>
+
+    <div class="guide-section">
+      <div class="guide-section-title">📄 Preview vs Code</div>
+      <div class="guide-item">
+        <div class="guide-icon">👀</div>
+        <div class="guide-text">Switch between <strong>Preview</strong> (live rendered template) and <strong>Code</strong> (syntax-highlighted HTML source) using the tabs in the top bar.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════
+const COLORS = [
+  { name:'Amber',   hex:'#f0a060', dark:'#d48a3e' },
+  { name:'Cyan',    hex:'#60c4f0', dark:'#3ea8d4' },
+  { name:'Violet', hex:'#a060f0', dark:'#8a3ed4' },
+  { name:'Rose',   hex:'#f06080', dark:'#d43e64' },
+  { name:'Emerald',hex:'#60eaaa', dark:'#3ecf8e' },
+  { name:'Cobalt', hex:'#6080f0', dark:'#3e64d4' },
+  { name:'Coral',  hex:'#f08060', dark:'#d46a3e' },
+  { name:'Grape', hex:'#c060f0', dark:'#a83ed4' },
+];
+
+const PRESETS = [
+  { id:'minimal',   label:'Minimal',   heroGrad:'135deg, #2c3e50, #3498db' },
+  { id:'dark',      label:'Dark',      heroGrad:'135deg, #1a1a2e, #16213e' },
+  { id:'warm',      label:'Warm',      heroGrad:'135deg, #d35400, #e67e22' },
+  { id:'nature',    label:'Nature',    heroGrad:'135deg, #1b5e20, #43a047' },
+  { id:'ocean',     label:'Ocean',     heroGrad:'135deg, #01579b, #0288d1' },
+  { id:'sunset',    label:'Sunset',    heroGrad:'135deg, #c2185b, #7b1fa2' },
+];
+
+// ──── IN-MEMORY STORAGE (simulates localStorage) ────
+let storage = {};
+function stGet(k)   { return storage[k] || null; }
+function stSet(k,v) { storage[k] = v; }
+function stKeys()   { return Object.keys(storage); }
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let state = {
+  color:     0,
+  preset:    0,
+  titleSize: 2,
+  bodySize:  0.78,
+  textAlign:'left',
+  heroPad:   2.5,
+  sectionGap:1.4,
+  borderRad: 8,
+  customColor: null, // null = use swatch; string = custom hex
+  togBadge:  true,
+  togCards:  true,
+  togList:   true,
+  togCta:    true,
+  togFooter: true,
+  // editable content
+  txtBadge:    'New Template',
+  txtTitle:    'Craft Your Vision',
+  txtSubtitle: 'Build stunning layouts with pixel-perfect control and live previews.',
+  txtCtaTitle: 'Ready to start?',
+  txtCtaBtn:   'Get Started →',
+  txtFooter:   '© 2026 TemplateCraft. All rights reserved.',
+};
+let saved = []; // array of state snapshots
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+(function init() {
+  renderColorSwatches();
+  renderPresets();
+  loadSaved();
+  render();
+})();
+
+function renderColorSwatches() {
+  const el = document.getElementById('colorRow');
+  el.innerHTML = COLORS.map((c,i) =>
+    `<div class="color-swatch ${i===state.color?'active':''}" style="background:${c.hex}; color:${c.hex}" onclick="pickColor(${i})" title="${c.name}"></div>`
+  ).join('');
+}
+
+function renderPresets() {
+  const el = document.getElementById('presetGrid');
+  el.innerHTML = PRESETS.map((p,i) => {
+    const lines = [1,1,0,1,0,0].map((a,j)=>
+      `<div class="thumb-line ${a&&j<2?'accent':''}"></div>`
+    ).join('');
+    return `<div class="template-thumb ${i===state.preset?'active':''}" onclick="pickPreset(${i})">
+      <div class="thumb-inner" style="background:linear-gradient(${p.heroGrad})">
+        ${lines}
+      </div>
+      <div class="thumb-label">${p.label}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// CONTROLS
+// ══════════════════════════════════════════════════════
+function pickPreset(i) { state.preset = i; renderPresets(); render(); }
+
+function applyControls() {
+  state.titleSize  = parseFloat(document.getElementById('titleSize').value);
+  state.bodySize   = parseFloat(document.getElementById('bodySize').value);
+  state.textAlign  = document.getElementById('textAlign').value;
+  state.heroPad    = parseFloat(document.getElementById('heroPad').value);
+  state.sectionGap = parseFloat(document.getElementById('sectionGap').value);
+  state.borderRad  = parseInt(document.getElementById('borderRad').value);
+  state.togBadge   = document.getElementById('togBadge').classList.contains('on');
+  state.togCards   = document.getElementById('togCards').classList.contains('on');
+  state.togList    = document.getElementById('togList').classList.contains('on');
+  state.togCta     = document.getElementById('togCta').classList.contains('on');
+  state.togFooter  = document.getElementById('togFooter').classList.contains('on');
+  // editable text
+  state.txtBadge    = document.getElementById('editBadge').value;
+  state.txtTitle    = document.getElementById('editTitle').value;
+  state.txtSubtitle = document.getElementById('editSubtitle').value;
+  state.txtCtaTitle = document.getElementById('editCtaTitle').value;
+  state.txtCtaBtn   = document.getElementById('editCtaBtn').value;
+  state.txtFooter   = document.getElementById('editFooter').value;
+  updateLabels();
+  render();
+}
+
+function updateLabels() {
+  document.getElementById('titleSizeVal').textContent  = state.titleSize + 'rem';
+  document.getElementById('bodySizeVal').textContent   = state.bodySize + 'rem';
+  document.getElementById('heroPadVal').textContent    = state.heroPad + 'rem';
+  document.getElementById('sectionGapVal').textContent = state.sectionGap + 'rem';
+  document.getElementById('borderRadVal').textContent  = state.borderRad + 'px';
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER TEMPLATE
+// ══════════════════════════════════════════════════════
+function render() {
+  const c   = state.customColor ? { hex: state.customColor, dark: darken(state.customColor) } : COLORS[state.color];
+  const p   = PRESETS[state.preset];
+  const acc = c.hex, accDark = c.dark;
+  const rad = state.borderRad + 'px';
+
+  let html = '';
+
+  // Hero
+  html += `<div class="tpl-hero" style="text-align:${state.textAlign}; padding:${state.heroPad}rem 2rem ${state.heroPad*.7}rem">
+    <div class="tpl-hero-bg" style="background:linear-gradient(${p.heroGrad})"></div>
+    <div class="tpl-hero-content">`;
+  if (state.togBadge)
+    html += `<div class="tpl-badge">${esc(state.txtBadge)}</div><br>`;
+  html += `<div class="tpl-title" style="font-size:${state.titleSize}rem">${esc(state.txtTitle)}</div>
+      <div class="tpl-subtitle">${esc(state.txtSubtitle)}</div>
+    </div>
+  </div>`;
+
+  // Body
+  html += `<div class="tpl-body" style="text-align:${state.textAlign}">`;
+  html += `<div class="tpl-section-title" style="font-size:${state.titleSize*.58}rem">What We Offer</div>`;
+
+  if (state.togCards) {
+    html += `<div class="tpl-card-row">`;
+    ['Design','Build','Launch'].forEach((t,i) => {
+      const icons = [
+        '<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>',
+        '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>',
+        '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'
+      ];
+      html += `<div class="tpl-card" style="border-radius:${rad}">
+        <div class="tpl-card-icon" style="background:${acc}; border-radius:${rad}; margin-left:${state.textAlign==='center'?'auto':'0'}; margin-right:${state.textAlign==='right'?'auto':'0'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[i]}</svg>
+        </div>
+        <div class="tpl-card-title">${t}</div>
+        <div class="tpl-card-text">${['Create beautiful, responsive layouts with ease.','Transform your ideas into functional products.','Deploy and share your creations with the world.'][i]}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `<div class="tpl-divider" style="margin:${state.sectionGap}rem 0; background:${acc}; height:2px; width:${state.textAlign==='center'?'60%':'100%'}; margin-left:${state.textAlign==='center'?'20%':'0'}"></div>`;
+
+  if (state.togList) {
+    html += `<div class="tpl-section-title" style="font-size:${state.titleSize*.58}rem">Key Features</div>
+    <ul class="tpl-list">`;
+    ['Real-time live preview updates','Full color & typography customization','Save and export your templates','Responsive design by default'].forEach(item => {
+      html += `<li><div class="tpl-list-dot" style="background:${acc}"></div><span style="font-size:${state.bodySize}rem">${item}</span></li>`;
+    });
+    html += `</ul>`;
+  }
+
+  html += `</div>`;
+
+  // CTA
+  if (state.togCta) {
+    html += `<div class="tpl-cta" style="margin-top:${state.sectionGap*.6}rem">
+      <div class="tpl-section-title" style="font-size:${state.titleSize*.58}rem">${esc(state.txtCtaTitle)}</div>
+      <div style="font-size:.72rem; color:#888; margin-bottom:.7rem">Begin building your next great project today.</div>
+      <div class="tpl-cta-btn" style="background:${acc}; border-radius:${rad}">${esc(state.txtCtaBtn)}</div>
+    </div>`;
+  }
+
+  // Footer
+  if (state.togFooter) {
+    html += `<div class="tpl-footer">${esc(state.txtFooter)}</div>`;
+  }
+
+  document.getElementById('previewFrame').innerHTML = html;
+  updateCode(html);
+}
+
+// ══════════════════════════════════════════════════════
+// CODE VIEW
+// ══════════════════════════════════════════════════════
+function updateCode(rawHtml) {
+  const escaped = rawHtml
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  // Simple syntax highlight
+  let highlighted = escaped
+    .replace(/&lt;(\/?[\w-]+)/g, '<span class="tag">&lt;$1</span>')
+    .replace(/(class|style|id)=/g, '<span class="attr">$1=</span>')
+    .replace(/("|')[^"']*?\1/g, m => `<span class="str">${m}</span>`);
+  document.getElementById('codeBlock').innerHTML =
+    `<span class="comment">&lt;!-- TemplateCraft Generated Template --&gt;</span>\n` + highlighted;
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.preview-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('previewWrap').style.display = tab==='preview' ? 'flex' : 'none';
+  document.getElementById('codeView').style.display   = tab==='code'    ? 'block': 'none';
+}
+
+// ══════════════════════════════════════════════════════
+// SAVE / LOAD / EXPORT
+// ══════════════════════════════════════════════════════
+function saveTemplate() {
+  const snap = { ...state, id: Date.now(), thumb: document.getElementById('previewFrame').innerHTML };
+  saved.push(snap);
+  stSet('saved_' + snap.id, JSON.stringify(snap));
+  renderSaved();
+  showNotif('Template saved successfully!');
+}
+
+function loadSaved() {
+  saved = [];
+  stKeys().filter(k => k.startsWith('saved_')).forEach(k => {
+    try { saved.push(JSON.parse(stGet(k))); } catch(e){}
+  });
+  renderSaved();
+}
+
+function renderSaved() {
+  const el = document.getElementById('savedList');
+  document.getElementById('savedCount').textContent = saved.length + ' saved';
+  el.innerHTML = saved.map((s,i) =>
+    `<div class="saved-item" onclick="restoreTemplate(${i})">
+      <div class="si-preview" style="font-size:3px; overflow:hidden; line-height:.8; padding:2px">${s.thumb||''}</div>
+      <div class="si-del" onclick="event.stopPropagation();deleteTemplate(${i})">×</div>
+    </div>`
+  ).join('');
+}
+
+function restoreTemplate(i) {
+  const s = saved[i];
+  Object.keys(s).forEach(k => { if (k in state) state[k] = s[k]; });
+  syncUI();
+  render();
+  showNotif('Template restored!');
+}
+
+function deleteTemplate(i) {
+  const key = 'saved_' + saved[i].id;
+  delete storage[key];
+  saved.splice(i, 1);
+  renderSaved();
+  showNotif('Template deleted.');
+}
+
+function syncUI() {
+  document.getElementById('titleSize').value = state.titleSize;
+  document.getElementById('bodySize').value  = state.bodySize;
+  document.getElementById('textAlign').value = state.textAlign;
+  document.getElementById('heroPad').value   = state.heroPad;
+  document.getElementById('sectionGap').value= state.sectionGap;
+  document.getElementById('borderRad').value = state.borderRad;
+  updateLabels();
+  ['togBadge','togCards','togList','togCta','togFooter'].forEach(k => {
+    document.getElementById(k).classList.toggle('on', state[k]);
+  });
+  // custom color picker
+  if (state.customColor) {
+    document.getElementById('customColorPicker').value = state.customColor;
+  } else {
+    document.getElementById('customColorPicker').value = COLORS[state.color].hex;
+  }
+  // editable text
+  document.getElementById('editBadge').value    = state.txtBadge    || 'New Template';
+  document.getElementById('editTitle').value    = state.txtTitle    || 'Craft Your Vision';
+  document.getElementById('editSubtitle').value = state.txtSubtitle || 'Build stunning layouts with pixel-perfect control and live previews.';
+  document.getElementById('editCtaTitle').value = state.txtCtaTitle || 'Ready to start?';
+  document.getElementById('editCtaBtn').value   = state.txtCtaBtn   || 'Get Started →';
+  document.getElementById('editFooter').value   = state.txtFooter   || '© 2026 TemplateCraft. All rights reserved.';
+  renderColorSwatches();
+  renderPresets();
+}
+
+function downloadHTML() {
+  const c = COLORS[state.color];
+  const p = PRESETS[state.preset];
+  const body = document.getElementById('previewFrame').innerHTML;
+  const full = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TemplateCraft Export</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Outfit',sans-serif;color:#333;line-height:1.5;max-width:680px;margin:0 auto}
+  .tpl-hero{position:relative;overflow:hidden;padding:2.5rem 2rem 1.8rem}
+  .tpl-hero-bg{position:absolute;inset:0;background:linear-gradient(${p.heroGrad})}
+  .tpl-hero-content{position:relative;z-index:1}
+  .tpl-badge{display:inline-block;padding:.22rem .6rem;border-radius:20px;font-size:.65rem;font-weight:600;text-transform:uppercase;letter-spacing:.8px;background:rgba(255,255,255,.18);color:#fff;margin-bottom:.7rem}
+  .tpl-title{font-family:'DM Serif Display',serif;color:#fff;font-size:${state.titleSize}rem;line-height:1.15;margin-bottom:.5rem}
+  .tpl-subtitle{color:rgba(255,255,255,.75);font-size:.82rem;font-weight:300;max-width:420px}
+  .tpl-body{padding:1.8rem 2rem}
+  .tpl-section-title{font-family:'DM Serif Display',serif;color:#1a1a2e;margin-bottom:.7rem;font-size:${state.titleSize*.58}rem}
+  .tpl-card-row{display:flex;gap:.7rem;margin-bottom:1rem}
+  .tpl-card{flex:1;padding:1rem;border-radius:8px;background:#f4f5f7;border:1px solid #e8e9ec}
+  .tpl-card-icon{width:30px;height:30px;border-radius:6px;background:${c.hex};display:flex;align-items:center;justify-content:center;margin-bottom:.5rem}
+  .tpl-card-icon svg{width:15px;height:15px;color:#fff}
+  .tpl-card-title{font-size:.72rem;font-weight:600;color:#1a1a2e;margin-bottom:.2rem}
+  .tpl-card-text{font-size:.62rem;color:#7a7d8a;line-height:1.4}
+  .tpl-divider{height:2px;border-radius:1px;background:${c.hex};margin:1.4rem 0}
+  .tpl-list{list-style:none}
+  .tpl-list li{display:flex;align-items:flex-start;gap:.5rem;padding:.5rem 0;border-bottom:1px solid #eee;font-size:.78rem;color:#444}
+  .tpl-list li:last-child{border-bottom:none}
+  .tpl-list-dot{width:8px;height:8px;border-radius:50%;background:${c.hex};flex-shrink:0;margin-top:5px}
+  .tpl-cta{text-align:center;padding:1.6rem 2rem 2rem}
+  .tpl-cta-btn{display:inline-block;padding:.55rem 1.5rem;border-radius:6px;color:#fff;font-size:.78rem;font-weight:600;background:${c.hex};text-decoration:none}
+  .tpl-footer{text-align:center;padding:.8rem 2rem;background:#f7f7f8;border-top:1px solid #eee;font-size:.62rem;color:#999}
+</style>
+</head>
+<body>
+${body}
+</body>
+</html>`;
+  const blob = new Blob([full], { type:'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'template-export.html';
+  a.click();
+  showNotif('HTML exported!');
+}
+
+// ══════════════════════════════════════════════════════
+// CUSTOM COLOR + UTILITIES
+// ══════════════════════════════════════════════════════
+function applyCustomColor(hex) {
+  state.customColor = hex;
+  // visually deselect all swatches
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  render();
+}
+
+function pickColor(i) {
+  state.color = i;
+  state.customColor = null; // revert to swatch mode
+  document.getElementById('customColorPicker').value = COLORS[i].hex;
+  renderColorSwatches();
+  render();
+}
+
+/* XSS-safe escape for user-typed content */
+function esc(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* Darken a hex color by ~18% */
+function darken(hex) {
+  let r = parseInt(hex.slice(1,3),16);
+  let g = parseInt(hex.slice(3,5),16);
+  let b = parseInt(hex.slice(5,7),16);
+  r = Math.max(0, r - 46); g = Math.max(0, g - 46); b = Math.max(0, b - 46);
+  return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// RESET
+// ══════════════════════════════════════════════════════
+const DEFAULTS = {
+  color:0, preset:0, titleSize:2, bodySize:0.78, textAlign:'left',
+  heroPad:2.5, sectionGap:1.4, borderRad:8, customColor:null,
+  togBadge:true, togCards:true, togList:true, togCta:true, togFooter:true,
+  txtBadge:'New Template', txtTitle:'Craft Your Vision',
+  txtSubtitle:'Build stunning layouts with pixel-perfect control and live previews.',
+  txtCtaTitle:'Ready to start?', txtCtaBtn:'Get Started →',
+  txtFooter:'© 2026 TemplateCraft. All rights reserved.'
+};
+function resetAll() {
+  Object.assign(state, JSON.parse(JSON.stringify(DEFAULTS)));
+  syncUI();
+  render();
+  showNotif('Reset to defaults!');
+}
+
+// ══════════════════════════════════════════════════════
+// HELP MODAL
+// ══════════════════════════════════════════════════════
+function toggleHelp() {
+  document.getElementById('helpModal').classList.toggle('open');
+}
+// Close modal on backdrop click
+document.getElementById('helpModal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('open');
+});
+
+// ══════════════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ══════════════════════════════════════════════════════
+document.addEventListener('keydown', function(e) {
+  // Don't fire when typing into inputs
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+    // Allow Ctrl+S even in inputs (prevent default browser save)
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault();
+      saveTemplate();
+    }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 's') { e.preventDefault(); saveTemplate(); }
+    else if (e.key === 'e') { e.preventDefault(); downloadHTML(); }
+    else if (e.key === '?') { e.preventDefault(); toggleHelp(); }
+  }
+});
+
+// ══════════════════════════════════════════════════════
+// NOTIFICATION
+// ══════════════════════════════════════════════════════
+let notifTimer;
+function showNotif(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
